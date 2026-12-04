@@ -1,16 +1,22 @@
 package com.example
 
-import org.junit.Assert.*
+import com.example.intent.LoginCommandParser
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * Example local unit test, which will execute on the development machine (host).
- *
- * See [testing documentation](http://d.android.com/tools/testing).
- */
 class ExampleUnitTest {
-  @Test
-  fun addition_isCorrect() {
-    assertEquals(4, 2 + 2)
-  }
+    @Test
+    fun `extractTokenFromCommand parses open login relyx-id token`() {
+        assertEquals(
+            "Beliebig_Token",
+            LoginCommandParser.extractTokenFromCommand("open.login.relyx-id[token:Beliebig_Token]")
+        )
+        assertEquals(
+            "rx_live_987654",
+            LoginCommandParser.extractTokenFromCommand("relyx://open.login.relyx-id[token:rx_live_987654]?appName=Notes")
+        )
+        assertNull(LoginCommandParser.extractTokenFromCommand("open.login.relyx-id[token:]"))
+        assertNull(LoginCommandParser.extractTokenFromCommand("https://example.com"))
+    }
 }

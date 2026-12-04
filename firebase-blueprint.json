@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Cloud-synced Relyx Account profile for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name shown in Relyx Accounts."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's primary account email address."
+        },
+        "relyxHandle": {
+          "type": "string",
+          "description": "Human-friendly Relyx ID handle."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile avatar URL."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["DE", "EN"],
+          "description": "Preferred UI language synced with the account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was last updated."
+        }
+      },
+      "required": ["userId", "displayName", "relyxHandle", "createdAt", "updatedAt"]
+    },
+    "LoginSession": {
+      "title": "LoginSession",
+      "description": "Authorized third-party app login session created via open.login.relyx-id[token:...].",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "appName": {
+          "type": "string",
+          "description": "Name of the third-party app requesting Relyx login."
+        },
+        "callerPackage": {
+          "type": "string",
+          "description": "Optional Android package name of the calling application."
+        },
+        "loginToken": {
+          "type": "string",
+          "description": "Token supplied via open.login.relyx-id[token:...]."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Device model label where the authorization occurred."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "REVOKED"],
+          "description": "Current session state; REVOKED is terminal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when session was approved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when session status changed."
+        }
+      },
+      "required": ["userId", "appName", "loginToken", "deviceName", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile isolated per authenticated user."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LoginSession" },
+      "description": "User-scoped subcollection of approved third-party app login sessions."
+    }
+  }
+}
