@@ -1,0 +1,6 @@
+{
+  "name": "Relyx Accounts",
+  "description": "Konto- und Anmeldeverwaltung für Relyx-IDs mit Cloud-Synchronisierung und App-Anmeldung.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
