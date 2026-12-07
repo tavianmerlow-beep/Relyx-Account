@@ -47,10 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -106,7 +104,6 @@ fun AccountHubScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val viewModel: AccountViewModel = viewModel(
@@ -238,8 +235,7 @@ fun AccountHubScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                },
-                                modifier = Modifier.testTag(tab.testTag)
+                                }
                             )
                         }
                     }
@@ -269,8 +265,7 @@ fun AccountHubScreen(
                                         contentDescription = label
                                     )
                                 },
-                                label = { Text(label) },
-                                modifier = Modifier.testTag(tab.testTag)
+                                label = { Text(label) }
                             )
                         }
                     }
@@ -364,7 +359,7 @@ fun AccountHubScreen(
                                         viewModel.syncLanguageToCloud(newLang.code)
                                     },
                                     onSignOut = {
-                                        signOut(credentialManager = credentialManager, scope = scope)
+                                        signOut(scope = scope)
                                     }
                                 )
                             }

@@ -14,21 +14,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,18 +39,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
-import com.example.auth.attemptAutoSignIn
-import com.example.auth.onGoogleSignInClicked
 import com.example.data.AppLanguage
 import com.example.data.ThemeMode
 import com.example.ui.components.QuickThemeLanguageBar
 import com.example.ui.components.RelyxBrandBadge
 import com.example.ui.strings.AppStrings
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 @Composable
 fun AuthScreen(
@@ -59,21 +65,37 @@ fun AuthScreen(
     onToggleLanguage: () -> Unit,
     onAuthSuccess: () -> Unit
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
-
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var isRegistering by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = onAuthSuccess,
-            onUnauthenticated = {},
-            scope = scope
-        )
+    fun submitAuth() {
+        val cleanEmail = email.trim()
+        val cleanPassword = password.trim()
+        if (cleanEmail.isEmpty() || cleanPassword.length < 6) {
+            errorMessage = strings.authEmailRequired
+            return
+        }
+        errorMessage = null
+        isLoading = true
+        scope.launch {
+            try {
+                val auth = Firebase.auth
+                if (isRegistering) {
+                    auth.createUserWithEmailAndPassword(cleanEmail, cleanPassword).await()
+                } else {
+                    auth.signInWithEmailAndPassword(cleanEmail, cleanPassword).await()
+                }
+                isLoading = false
+                onAuthSuccess()
+            } catch (e: Exception) {
+                isLoading = false
+                errorMessage = e.localizedMessage ?: strings.authErrorGeneric
+            }
+        }
     }
 
     Scaffold(
@@ -135,30 +157,48 @@ fun AuthScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
+
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = { Text(strings.emailLabel) },
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next
+                        ),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("auth_email_input")
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text(strings.passwordLabel) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { submitAuth() }),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("auth_password_input")
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
 
                     Button(
-                        onClick = {
-                            errorMessage = null
-                            isLoading = true
-                            onGoogleSignInClicked(
-                                context = context,
-                                credentialManager = credentialManager,
-                                onAuthSuccess = {
-                                    isLoading = false
-                                    onAuthSuccess()
-                                },
-                                onAuthError = {
-                                    isLoading = false
-                                    errorMessage = strings.authErrorGeneric
-                                },
-                                scope = scope,
-                                onAuthCancelled = {
-                                    isLoading = false
-                                    errorMessage = strings.authCancelled
-                                }
-                            )
-                        },
+                        onClick = ::submitAuth,
                         enabled = !isLoading,
                         shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
@@ -169,7 +209,7 @@ fun AuthScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
-                            .testTag("google_sign_in_button")
+                            .testTag("auth_submit_button")
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
@@ -178,17 +218,24 @@ fun AuthScreen(
                                 strokeWidth = 2.5.dp
                             )
                         } else {
-                            Icon(
-                                imageVector = Icons.Rounded.AccountCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = strings.signInWithGoogle,
+                                text = if (isRegistering) strings.createAccountButton else strings.signInButton,
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    TextButton(
+                        onClick = { isRegistering = !isRegistering },
+                        modifier = Modifier.testTag("auth_switch_mode_button")
+                    ) {
+                        Text(
+                            text = if (isRegistering) strings.switchToLogin else strings.switchToRegister,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
 
                     AnimatedVisibility(visible = errorMessage != null) {
@@ -198,7 +245,7 @@ fun AuthScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(top = 16.dp)
+                                modifier = Modifier.padding(top = 12.dp)
                             )
                         }
                     }
